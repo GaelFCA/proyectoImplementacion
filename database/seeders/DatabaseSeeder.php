@@ -22,13 +22,6 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
-
         $this->call([
             UniversidadSeeder::class,
             PlanTrabajoSeeder::class,
@@ -38,6 +31,28 @@ class DatabaseSeeder extends Seeder
             JefeCarreraSeeder::class,
             MateriaSeeder::class,
             AlumnoSeeder::class,
+        ]);
+
+        User::factory()->create([
+            'name' => 'Coordinador',
+            'email' => 'coordinador@filament.com',
+            'password' => '1',
+            'role' => 'coordinador',
+        ]);
+
+        User::factory()->create([
+            'name' => 'Jefe de Carrera',
+            'email' => 'jefecarrera@filament.com',
+            'password' => '1',
+            'role' => 'jefe_carrera',
+        ]);
+
+        User::factory()->create([
+            'name' => 'Alumno',
+            'email' => 'alumno@filament.com',
+            'password' => '1',
+            'role' => 'alumno',
+            'numero_cuenta' => Alumno::query()->value('numero_cuenta'),
         ]);
     }
 }

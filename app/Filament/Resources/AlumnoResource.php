@@ -22,11 +22,22 @@ class AlumnoResource extends Resource
 {
     protected static ?string $model = Alumno::class;
 
-    protected static ?string $modelLabel = 'Alumno';
-
-    protected static ?string $pluralModelLabel = 'Alumnos';
-
     protected static ?string $navigationIcon = 'heroicon-o-academic-cap';
+
+    public static function getNavigationLabel(): string
+    {
+        return auth()->user()?->tieneRol('alumno') ? 'Perfil' : 'Alumnos';
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return auth()->user()?->tieneRol('alumno') ? 'Perfil' : 'Alumnos';
+    }
+
+    public static function getModelLabel(): string
+    {
+        return auth()->user()?->tieneRol('alumno') ? 'Perfil' : 'Alumno';
+    }
 
     public static function form(Form $form): Form
     {
@@ -43,30 +54,43 @@ class AlumnoResource extends Resource
                             'required' => 'El número de cuenta es obligatorio.',
                             'length' => 'El número de cuenta debe tener exactamente 9 dígitos.',
                         ])
-                    ->disabled(fn (string $operation): bool => $operation === 'edit'),
+                    ->disabled(fn (string $operation): bool => $operation === 'edit' || (bool) auth()->user()?->tieneRol('alumno'))
+                    ->dehydrated(fn (string $operation): bool => $operation === 'create' && ! auth()->user()?->tieneRol('alumno')),
                 Forms\Components\TextInput::make('nombre')
                     ->label('Nombre')
                     ->maxLength(20)
+                    ->disabled(fn (): bool => (bool) auth()->user()?->tieneRol('alumno'))
+                    ->dehydrated(fn (): bool => ! auth()->user()?->tieneRol('alumno'))
                     ->required(),
                 Forms\Components\TextInput::make('a_paterno')
                     ->label('Apellido paterno')
                     ->maxLength(20)
+                    ->disabled(fn (): bool => (bool) auth()->user()?->tieneRol('alumno'))
+                    ->dehydrated(fn (): bool => ! auth()->user()?->tieneRol('alumno'))
                     ->required(),
                 Forms\Components\TextInput::make('a_materno')
                     ->label('Apellido materno')
                     ->maxLength(20)
+                    ->disabled(fn (): bool => (bool) auth()->user()?->tieneRol('alumno'))
+                    ->dehydrated(fn (): bool => ! auth()->user()?->tieneRol('alumno'))
                     ->required(),
                 Forms\Components\TextInput::make('creditos')
                     ->label('Créditos')
                     ->minValue(0)
                     ->numeric()
+                    ->disabled(fn (): bool => (bool) auth()->user()?->tieneRol('alumno'))
+                    ->dehydrated(fn (): bool => ! auth()->user()?->tieneRol('alumno'))
                     ->required(),
                 Forms\Components\TextInput::make('semestre')
                     ->label('Semestre')
                     ->minValue(1)
                     ->numeric()
+                    ->disabled(fn (): bool => (bool) auth()->user()?->tieneRol('alumno'))
+                    ->dehydrated(fn (): bool => ! auth()->user()?->tieneRol('alumno'))
                     ->required(),
                 Forms\Components\Toggle::make('regularidad')
+                    ->disabled(fn (): bool => (bool) auth()->user()?->tieneRol('alumno'))
+                    ->dehydrated(fn (): bool => ! auth()->user()?->tieneRol('alumno'))
                     ->required(),
                 Forms\Components\Select::make('carrera_id')
                     ->label('Carrera')
@@ -74,6 +98,8 @@ class AlumnoResource extends Resource
                     ->searchable()
                     ->preload()
                     ->live()
+                    ->disabled(fn (): bool => (bool) auth()->user()?->tieneRol('alumno'))
+                    ->dehydrated(fn (): bool => ! auth()->user()?->tieneRol('alumno'))
                     // Al cambiar de carrera, se quitan las materias que ya no son válidas para la nueva carrera
                     ->afterStateUpdated(function (Get $get, Set $set, ?string $state) {
                         $validas = Materia::query()
@@ -112,7 +138,8 @@ class AlumnoResource extends Resource
                     ->multiple()
                     ->searchable(['materias.id', 'materias.nombre'])
                     ->preload()
-                    ->disabled(fn (Get $get) => blank($get('carrera_id')))
+                    ->disabled(fn (Get $get): bool => blank($get('carrera_id')) || (bool) auth()->user()?->tieneRol('alumno'))
+                    ->dehydrated(fn (): bool => ! auth()->user()?->tieneRol('alumno'))
                     ->rule(fn (Get $get) => function (string $attribute, $value, \Closure $fail) use ($get) {
                         $invalidas = Materia::query()
                             ->whereIn('id', $value ?? [])
@@ -215,13 +242,16 @@ class AlumnoResource extends Resource
                     ->label('Carrera')
                     ->relationship('carrera', 'nombre')
                     ->searchable()
-                    ->preload(),
+                    ->preload()
+                    ->visible(fn (): bool => ! auth()->user()?->tieneRol('alumno')),
                 Tables\Filters\TernaryFilter::make('regularidad')
                     ->label('Regularidad')
                     ->placeholder('Todos')
                     ->trueLabel('Regulares')
-                    ->falseLabel('Irregulares'),
-                Tables\Filters\TrashedFilter::make(),
+                    ->falseLabel('Irregulares')
+                    ->visible(fn (): bool => ! auth()->user()?->tieneRol('alumno')),
+                Tables\Filters\TrashedFilter::make()
+                    ->visible(fn (): bool => ! auth()->user()?->tieneRol('alumno')),
             ])
             ->actions([
                 Tables\Actions\EditAction::make()->label(''),
@@ -260,10 +290,16 @@ class AlumnoResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
+        $query = parent::getEloquentQuery()
             ->withoutGlobalScopes([
                 SoftDeletingScope::class,
             ]);
+
+        if (auth()->user()?->tieneRol('alumno')) {
+            $query->where('numero_cuenta', auth()->user()->numero_cuenta);
+        }
+
+        return $query;
     }
 
     public static function getRelations(): array
