@@ -51,6 +51,11 @@ class MateriaResource extends Resource
                     ->options(MateriaHelper::tipos())
                     ->required(),
 
+                Forms\Components\Toggle::make('compatibilidad')
+                    ->label('Compatibilidad')
+                    ->helperText('activado = Compatible, desactivado = No compatible')
+                    ->default(false),
+
                 Forms\Components\Select::make('carrera_id')
                     ->relationship('carrera', 'nombre')
                     ->label('Licenciatura / Carrera')
@@ -91,6 +96,12 @@ class MateriaResource extends Resource
                         TextEntry::make('tipo')
                             ->label('Tipo'),
 
+                        TextEntry::make('compatibilidad')
+                            ->label('Compatibilidad')
+                            ->badge()
+                            ->formatStateUsing(fn (bool $state): string => $state ? 'Compatible' : 'No compatible')
+                            ->color(fn (bool $state): string => $state ? 'success' : 'danger'),
+
                         TextEntry::make('carrera.nombre')
                             ->label('Licenciatura'),
 
@@ -129,6 +140,10 @@ class MateriaResource extends Resource
                     ->badge()
                     ->sortable(),
 
+                Tables\Columns\IconColumn::make('compatibilidad')
+                    ->label('Compatible')
+                    ->boolean(),
+
                 Tables\Columns\TextColumn::make('carrera.nombre')
                     ->label('Licenciatura')
                     ->sortable()
@@ -159,6 +174,12 @@ class MateriaResource extends Resource
                 Tables\Filters\SelectFilter::make('tipo')
                     ->options(MateriaHelper::tipos())
                     ->label('Tipo'),
+
+                Tables\Filters\TernaryFilter::make('compatibilidad')
+                    ->label('Compatibilidad')
+                    ->placeholder('Todas')
+                    ->trueLabel('Compatibles')
+                    ->falseLabel('No compatibles'),
 
                 Tables\Filters\TrashedFilter::make(),
             ])

@@ -17,8 +17,13 @@ class Materia extends Model
         'nombre',
         'semestre',
         'tipo',
+        'compatibilidad',
         'plan_trabajo_id',
         'carrera_id',
+    ];
+
+    protected $casts = [
+        'compatibilidad' => 'boolean',
     ];
 
     public function planTrabajo(): BelongsTo
